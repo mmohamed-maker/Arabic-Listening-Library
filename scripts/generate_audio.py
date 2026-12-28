@@ -96,15 +96,36 @@ async def main():
     selected=[x for x in lessons if not args.only or lesson_id(x)==args.only]
     if not selected:
         raise SystemExit(f"No lesson matching {args.only}")
+    # Recorded takes win over synthesis. content/recorded/<id>.mp3 is a human-approved
+    # studio take for that lesson; it is copied into site/audio and edge-tts is skipped.
+    recorded_dir=ROOT/"content/recorded"
+    recorded=set()
+    rec_manifest=ROOT/"content/recorded-audio.json"
+    if rec_manifest.exists():
+        recorded=set(json.loads(rec_manifest.read_text(encoding="utf-8")).get("recorded",[]))
     for i, lesson in enumerate(selected,1):
         ident=lesson_id(lesson)
-        voice=lesson.get("voice", VOICES[lesson["narrator"]])
         out=audio_dir/f"{ident}.mp3"
-        print(f"[{i}/{len(selected)}] {ident}: {voice}",flush=True)
-        await render_with_retries(lesson["text"],voice,out,args.rate)
+        take=recorded_dir/f"{ident}.mp3"
+        if ident in recorded and take.exists() and take.stat().st_size>1024:
+            print(f"[{i}/{len(selected)}] {ident}: recorded take, no synthesis",flush=True)
+            shutil.copyfile(take,out)
+        else:
+            voice=lesson.get("voice", VOICES[lesson["narrator"]])
+            print(f"[{i}/{len(selected)}] {ident}: {voice}",flush=True)
+            await render_with_retries(lesson["text"],voice,out,args.rate)
+            await asyncio.sleep(0.9)
         if ident=="beginner-unit-01":
             shutil.copyfile(out,audio_dir/"unit-01.mp3")
-        await asyncio.sleep(0.9)
+    # Book-only audio items that have no lesson page: the two Intermediate unit-1
+    # previews the printed QRs point at. Served at a stable path.
+    review_dir=audio_dir/"review"
+    review_dir.mkdir(parents=True,exist_ok=True)
+    for name in ("ams-i01-reading.mp3","ams-i01-listening.mp3"):
+        src=recorded_dir/"review"/name
+        if src.exists():
+            shutil.copyfile(src,review_dir/name)
+            print(f"review item: {name}",flush=True)
     # Preserve old textbook QR URLs, by redirecting older site page.
     (pages_dir/"unit-01.html").write_text('<!doctype html><html lang="ar"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=beginner-unit-01.html"><a href="beginner-unit-01.html">الدرس الأول</a></html>',encoding="utf-8")
     print(f"Generated {len(selected)} MP3 files and {len(lessons)} listening pages.")
