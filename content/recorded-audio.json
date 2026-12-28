@@ -1,0 +1,23 @@
+{
+ "note": "Lessons whose audio is a recorded studio take in content/recorded/<id>.mp3. generate_audio.py copies these instead of synthesising with edge-tts. Remove an id to fall back to synthesis.",
+ "recorded": [
+  "beginner-unit-01",
+  "beginner-unit-02",
+  "beginner-unit-03",
+  "beginner-unit-04",
+  "beginner-unit-05",
+  "beginner-unit-06",
+  "intermediate-unit-01",
+  "intermediate-unit-02",
+  "intermediate-unit-03",
+  "intermediate-unit-04",
+  "intermediate-unit-05",
+  "intermediate-unit-06",
+  "advanced-unit-01",
+  "advanced-unit-02",
+  "advanced-unit-03",
+  "advanced-unit-04",
+  "advanced-unit-05",
+  "advanced-unit-06"
+ ]
+}
